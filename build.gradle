@@ -1,7 +1,7 @@
 plugins {
     id 'java'
-    id "org.springframework.boot" version "3.3.2"
-    id "io.spring.dependency-management" version "1.1.6"
+    id 'org.springframework.boot' version '4.2.1'
+    id 'io.spring.dependency-management' version '1.1.7'
 }
 
 group = 'org.example'
@@ -13,42 +13,41 @@ repositories {
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(17)
+        languageVersion = JavaLanguageVersion.of(21)
     }
 }
 
+ext {
+    querydslVersion = '7.9'
+}
+
 dependencies {
-    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 
-    implementation platform('io.github.openfeign.querydsl:querydsl-bom:latest.release')
-
+    implementation platform("io.github.openfeign.querydsl:querydsl-bom:${querydslVersion}")
     implementation 'io.github.openfeign.querydsl:querydsl-core'
     implementation 'io.github.openfeign.querydsl:querydsl-jpa'
-    implementation 'io.github.openfeign.querydsl:querydsl-apt'
 
-    annotationProcessor "com.querydsl:querydsl-apt:5.0.0:jakarta"
-    annotationProcessor "jakarta.persistence:jakarta.persistence-api"
-    annotationProcessor "jakarta.annotation:jakarta.annotation-api"
+    annotationProcessor "io.github.openfeign.querydsl:querydsl-apt:${querydslVersion}:jakarta"
+    annotationProcessor 'jakarta.persistence:jakarta.persistence-api'
+    annotationProcessor 'jakarta.annotation:jakarta.annotation-api'
 
-    implementation 'org.mapstruct:mapstruct:1.5.5.Final' // Updated version
+    implementation 'org.mapstruct:mapstruct:1.5.5.Final'
     annotationProcessor 'org.mapstruct:mapstruct-processor:1.5.5.Final'
 
-    testImplementation platform('org.junit:junit-bom:5.10.0')
-    testImplementation 'org.junit.jupiter:junit-jupiter'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     testImplementation 'com.h2database:h2'
-
 }
 
 test {
     useJUnitPlatform()
 
     testLogging {
-        events "passed", "skipped", "failed"
+        events 'passed', 'skipped', 'failed'
     }
 
-    maxParallelForks = Runtime.runtime.availableProcessors().intdiv(2)  // Use half of available processors
-
+    // Use half of the available processors, but at least one fork
+    maxParallelForks = Math.max(1, Runtime.runtime.availableProcessors().intdiv(2))
 }
-
