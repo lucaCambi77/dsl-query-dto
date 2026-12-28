@@ -91,6 +91,11 @@ class EmployeeFilterTest {
         employee2.setDepartment(department2); // Assigning department to employee
         employee2.setProjects(Set.of(project2));
         entityManager.persist(employee2);
+
+        // Write the data and detach the entities, so queries load them from the database with
+        // Hibernate proxies and lazy collections instead of returning the instances created above
+        entityManager.flush();
+        entityManager.clear();
     }
 
     @Test

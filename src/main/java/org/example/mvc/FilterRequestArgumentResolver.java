@@ -4,9 +4,9 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
 
 import org.example.annnotation.FilterRequest;
+import org.example.query.FilterFieldType;
 import org.springframework.core.MethodParameter;
 import org.springframework.stereotype.Component;
 import org.springframework.web.bind.annotation.RestController;
@@ -95,6 +95,9 @@ public class FilterRequestArgumentResolver implements HandlerMethodArgumentResol
 
     while (currentClass != null && currentClass != Object.class) {
       for (Field field : currentClass.getDeclaredFields()) {
+        if (FilterFieldType.isIgnored(field)) {
+          continue;
+        }
         field.setAccessible(true); // NOSONAR
         JsonProperty annotation = field.getAnnotation(JsonProperty.class);
 
@@ -110,21 +113,25 @@ public class FilterRequestArgumentResolver implements HandlerMethodArgumentResol
   private void setParamValue(Object filterRequest, NativeWebRequest webRequest, String prefix,
       Field field, JsonProperty annotation) throws Exception {
     String jsonName = annotation.value();
-    String[] paramValue = webRequest.getParameterValues(prefix + jsonName);
+    FilterFieldType fieldType = FilterFieldType.of(field);
 
-    if (paramValue != null) {
-      if (List.class.isAssignableFrom(field.getType())) {
-        List<String> listValues = new ArrayList<>(Arrays.asList(paramValue));
-        field.set(filterRequest, listValues); // NOSONAR
-      } else if (Boolean.class.isAssignableFrom(field.getType())) {
-        field.set(filterRequest, Boolean.valueOf(paramValue[0])); // NOSONAR
-      }
-    } else if (!List.class.isAssignableFrom(field.getType()) && !field.getType()
-        .isAssignableFrom(Boolean.class) && !field.getType()
-        .isAssignableFrom(String.class)) {
+    if (fieldType == FilterFieldType.NESTED) {
       Object nestedObject = field.getType().getDeclaredConstructor().newInstance();
       populateFields(nestedObject, webRequest, prefix + jsonName + ".");
       field.set(filterRequest, nestedObject); // NOSONAR
+      return;
+    }
+
+    String[] paramValue = webRequest.getParameterValues(prefix + jsonName);
+
+    if (paramValue == null) {
+      return;
+    }
+
+    if (fieldType == FilterFieldType.LIST) {
+      field.set(filterRequest, new ArrayList<>(Arrays.asList(paramValue))); // NOSONAR
+    } else {
+      field.set(filterRequest, Boolean.valueOf(paramValue[0])); // NOSONAR
     }
   }
 }
