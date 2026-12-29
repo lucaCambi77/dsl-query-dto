@@ -82,15 +82,21 @@ public record QueryParams(List<QueryFilter> queryFilter, PageRequest pageRequest
                                              JOIN[] joinPath,
                                              String fieldName, Object value,
                                              List<QueryFilter> queryFilters) throws IllegalAccessException {
+        // Check the type even when the value is null, so a wrong field type fails on every request
+        FilterFieldType fieldType = FilterFieldType.of(field);
+
         if (value != null) {
 
-            Class<?> fieldType = field.getType();
-
-            if (List.class.isAssignableFrom(fieldType)) {
-                List<?> rawList = (List<?>) value;
+            if (fieldType == FilterFieldType.LIST) {
                 List<String> list = new ArrayList<>();
 
-                for (Object o : rawList) {
+                for (Object o : (List<?>) value) {
+                    if (o != null && !(o instanceof String)) {
+                        throw new QueryFilterException(String.format(
+                                "Filter field %s.%s contains a %s value: %s",
+                                field.getDeclaringClass().getSimpleName(), field.getName(),
+                                o.getClass().getSimpleName(), FilterFieldType.RULE));
+                    }
                     list.add((String) o);
                 }
 
@@ -103,7 +109,7 @@ public record QueryParams(List<QueryFilter> queryFilter, PageRequest pageRequest
                                                 .collect(Collectors.toCollection(LinkedList::new)),
                                         v)));
 
-            } else if (Boolean.class.isAssignableFrom(fieldType)) {
+            } else if (fieldType == FilterFieldType.BOOLEAN) {
                 queryFilters.add(
                         new QueryFilter(
                                 fieldName,
@@ -111,7 +117,7 @@ public record QueryParams(List<QueryFilter> queryFilter, PageRequest pageRequest
                                         .map(jp -> new Join(jp.entityToJoin()))
                                         .collect(Collectors.toCollection(LinkedList::new)),
                                 value));
-            } else if (!fieldType.isPrimitive()) {
+            } else {
                 for (Field fieldsFromComplexObject : getAllFields(value.getClass())) {
                     fieldsFromComplexObject.setAccessible(true); // NOSONAR
 
@@ -154,12 +160,17 @@ public record QueryParams(List<QueryFilter> queryFilter, PageRequest pageRequest
                 : queryFieldAnnotation.name();
     }
 
+    /**
+     * @return the filter fields of the class and its superclasses, without static and synthetic
+     * fields
+     */
     public static List<Field> getAllFields(Class<?> clazz) {
         List<Field> fields = new ArrayList<>();
 
         while (clazz != null) {
-            Field[] declaredFields = clazz.getDeclaredFields();
-            fields.addAll(Arrays.asList(declaredFields));
+            Arrays.stream(clazz.getDeclaredFields())
+                    .filter(field -> !FilterFieldType.isIgnored(field))
+                    .forEach(fields::add);
             clazz = clazz.getSuperclass();
         }
         return fields;

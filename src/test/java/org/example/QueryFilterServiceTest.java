@@ -2,7 +2,6 @@ package org.example;
 
 import com.querydsl.core.BooleanBuilder;
 import com.querydsl.core.QueryMetadata;
-import com.querydsl.core.types.CollectionExpression;
 import com.querydsl.core.types.EntityPath;
 import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.Operation;
@@ -130,7 +129,7 @@ class QueryFilterServiceTest {
 
         JPAQuery<?> query = mock(JPAQuery.class);
 
-        when(mockQuery.leftJoin(any(CollectionExpression.class), any(Path.class))).thenReturn(query);
+        when(mockQuery.leftJoin(any(EntityPath.class), any(Path.class))).thenReturn(query);
 
         Predicate result = queryFilterService.predicateFrom(List.of(), mockRootEntity, mockQuery,
                 List.of(ONE_TO_MANY_DO));
@@ -139,12 +138,12 @@ class QueryFilterServiceTest {
         assertInstanceOf(BooleanBuilder.class, result,
                 "Result should be an instance of BooleanBuilder");
 
-        verify(mockQuery, times(1)).leftJoin(any(CollectionExpression.class), any(Path.class));
+        verify(mockQuery, times(1)).leftJoin(any(EntityPath.class), any(Path.class));
         verify(query, times(1)).fetchJoin();
     }
 
     @Test
-    void shouldThrowWhenDoNot() {
+    void shouldThrowWhenDoMissingExpandPath() {
 
         mockRootPath();
         Executable executable =
@@ -670,7 +669,7 @@ class QueryFilterServiceTest {
 
         JPAQuery<?> query = mock(JPAQuery.class);
 
-        when(mockQuery.leftJoin(any(CollectionExpression.class), any(Path.class))).thenReturn(query);
+        when(mockQuery.leftJoin(any(EntityPath.class), any(Path.class))).thenReturn(query);
 
         Predicate result = queryFilterService.predicateFrom(List.of(), mockRootEntity, mockQuery,
                 List.of(ONE_TO_MANY_DO));
@@ -679,7 +678,7 @@ class QueryFilterServiceTest {
         assertInstanceOf(BooleanBuilder.class, result,
                 "Result should be an instance of BooleanBuilder");
 
-        verify(mockQuery, times(1)).leftJoin(any(CollectionExpression.class), any(Path.class));
+        verify(mockQuery, times(1)).leftJoin(any(EntityPath.class), any(Path.class));
         verify(query, times(0)).fetchJoin();
     }
 

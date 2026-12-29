@@ -15,7 +15,6 @@ public class QueryFilterServiceImpl implements QueryFilterService {
     private static final Map<String, String> expandMap = Map.ofEntries(
             Map.entry(ONE_TO_MANY_DO, QOneToManyDoClass.oneToManyDoClass.getMetadata().getName()));
 
-
     private static final Map<String, Class<?>> doMap = Map.ofEntries(
             Map.entry(ONE_TO_MANY_DO, OneToManyDoClass.class),
             Map.entry(FAKE_DO, OneToManyDoClass.class)

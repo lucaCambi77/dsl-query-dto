@@ -66,4 +66,24 @@ public class DoClass {
     public String getId() {
         return id;
     }
+
+    public void setLongType(long longType) {
+        this.longType = longType;
+    }
+
+    public void setDecimalType(BigDecimal decimalType) {
+        this.decimalType = decimalType;
+    }
+
+    public void setDateType(Date dateType) {
+        this.dateType = dateType;
+    }
+
+    public void setLocalDateType(LocalDate localDateType) {
+        this.localDateType = localDateType;
+    }
+
+    public void setLocalDateTimeType(LocalDateTime localDateTimeType) {
+        this.localDateTimeType = localDateTimeType;
+    }
 }

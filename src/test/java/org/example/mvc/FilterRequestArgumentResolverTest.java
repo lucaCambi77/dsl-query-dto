@@ -2,6 +2,7 @@ package org.example.mvc;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import org.example.annnotation.FilterRequest;
+import org.example.query.QueryFilterException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.anyString;
 import static org.mockito.Mockito.mock;
@@ -88,7 +90,6 @@ class FilterRequestArgumentResolverTest {
 
         // Mocking request parameters with dot notation (e.g., field.nestedField)
         when(webRequest.getParameterValues("someField")).thenReturn(new String[]{"value1", "value2"});
-        when(webRequest.getParameterValues("nestedFilter")).thenReturn(null);
         when(webRequest.getParameterValues("nestedFilter.nestedField")).thenReturn(
                 new String[]{"nestedValue"});
 
@@ -117,6 +118,26 @@ class FilterRequestArgumentResolverTest {
 
         // Assert
         assertNull(filter.getSomeField()); // Ensure no default value is set if parameter is missing
+    }
+
+    @Test
+    void testResolveArgumentWithStringFieldThrowsClearError() {
+        MethodParameter methodParameter = mock(MethodParameter.class);
+        when(methodParameter.getParameterType()).thenAnswer(invocation -> StringFieldFilter.class);
+
+        QueryFilterException exception = assertThrows(QueryFilterException.class,
+                () -> resolver.resolveArgument(methodParameter, mavContainer, webRequest,
+                        binderFactory));
+
+        assertEquals("Unsupported type String for filter field StringFieldFilter.name: "
+                        + "filter fields must be List<String>, Boolean or a nested filter object",
+                exception.getMessage());
+    }
+
+    public static class StringFieldFilter implements FilterRequest {
+
+        @JsonProperty("name")
+        private String name;
     }
 
     // Example FilterRequest implementation for testing
